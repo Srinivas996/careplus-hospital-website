@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CarePlus Admin Panel</title>
+<link rel="stylesheet" href="/css/style.css">
+<style>
+  body { background: var(--bg); }
+  .admin-wrap { max-width: 1100px; margin: 0 auto; padding: 32px 5%; }
+  .admin-topbar { background: var(--primary-dark); color: #fff; padding: 14px 5%; display: flex; justify-content: space-between; align-items: center; }
+  .admin-topbar a { color: #9bb8cc; text-decoration: none; }
+  .summary-cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 12px; margin-bottom: 28px; }
+  .sc { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; text-align: center; box-shadow: var(--shadow); }
+  .sc-num { font-size: 32px; font-weight: 800; color: var(--primary); }
+  .sc-label { color: var(--muted); font-size: 13px; }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+  .filters select, .filters input { padding: 8px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: inherit; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+  th { background: var(--primary-dark); color: #fff; padding: 12px 14px; text-align: left; font-size: 13px; }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--border); font-size: 14px; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: color-mix(in srgb, var(--primary) 5%, var(--card)); }
+  .status-badge { display: inline-block; border-radius: 20px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+  .s-confirmed { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+  .s-cancelled { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+  .s-completed { background: color-mix(in srgb, var(--primary) 15%, transparent); color: var(--primary); }
+  .action-cell { display: flex; gap: 6px; }
+  #loginSection { display: flex; min-height: 100vh; align-items: center; justify-content: center; }
+  #adminContent { display: none; }
+  .login-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 36px; width: min(380px, 94vw); box-shadow: var(--shadow-lg); text-align: center; }
+  .login-box h1 { font-size: 22px; margin-bottom: 6px; }
+  .login-box p { color: var(--muted); margin-bottom: 20px; }
+  .login-box input { width: 100%; padding: 11px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: inherit; margin-bottom: 12px; }
+  .login-box input:focus { outline: none; border-color: var(--primary); }
+  #loginErr { color: var(--accent); font-size: 14px; margin-bottom: 10px; display: none; }
+  .video-link { color: var(--primary); font-size: 12px; }
+  .empty-state { text-align: center; padding: 48px; color: var(--muted); }
+  .tab-row { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid var(--border); padding-bottom: 10px; }
+  .atab { background: none; border: none; font: 600 15px inherit; cursor: pointer; color: var(--muted); padding: 6px 2px; border-bottom: 3px solid transparent; margin-bottom: -12px; }
+  .atab.active { color: var(--primary); border-bottom-color: var(--primary); }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginSection">
+  <div class="login-box">
+    <div style="font-size:40px;margin-bottom:10px">✚</div>
+    <h1>CarePlus Admin</h1>
+    <p>Enter your admin password to continue</p>
+    <div id="loginErr">Incorrect password. Please try again.</div>
+    <input type="password" id="pwdInput" placeholder="Admin password" autocomplete="current-password">
+    <button class="btn btn-primary" style="width:100%" onclick="login()">Sign in →</button>
+    <div style="margin-top:16px"><a href="/" style="color:var(--muted);font-size:13px">← Back to website</a></div>
+  </div>
+</div>
+
+<!-- ADMIN CONTENT -->
+<div id="adminContent">
+  <div class="admin-topbar">
+    <strong>✚ CarePlus Admin Panel</strong>
+    <div style="display:flex;gap:16px;align-items:center">
+      <span id="adminDate" style="font-size:13px;opacity:.8"></span>
+      <a href="/">← Website</a>
+      <button class="btn btn-sm btn-danger" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="admin-wrap">
+    <div class="tab-row">
+      <button class="atab active" onclick="showTab('appointments', this)">📋 Appointments</button>
+      <button class="atab" onclick="showTab('doctors', this)">👨‍⚕️ Doctor View</button>
+    </div>
+
+    <!-- Summary -->
+    <div class="summary-cards" id="summaryCards"></div>
+
+    <!-- Appointments Tab -->
+    <div id="tab-appointments">
+      <div class="filters">
+        <select id="fStatus" onchange="loadAppts()">
+          <option value="">All Status</option>
+          <option value="confirmed">Confirmed</option>
+          <option value="cancelled">Cancelled</option>
+          <option value="completed">Completed</option>
+        </select>
+        <select id="fDept" onchange="loadAppts()">
+          <option value="">All Departments</option>
+        </select>
+        <input type="date" id="fDate" onchange="loadAppts()">
+        <button class="btn btn-outline btn-sm" onclick="clearFilters()">Clear filters</button>
+        <button class="btn btn-primary btn-sm" onclick="loadAppts()">↻ Refresh</button>
+      </div>
+
+      <div id="apptTable">
+        <div class="empty-state">Loading appointments…</div>
+      </div>
+    </div>
+
+    <!-- Doctor View Tab -->
+    <div id="tab-doctors" style="display:none">
+      <div id="doctorViewContent">
+        <div class="empty-state">Loading…</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">🌓</button>
+
+<script>
+let adminPwd = '';
+
+// Theme
+(function() {
+  const saved = localStorage.getItem('cp_theme');
+  if (saved) document.documentElement.dataset.theme = saved;
+  document.getElementById('themeToggle').onclick = () => {
+    const cur = document.documentElement.dataset.theme;
+    const next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem('cp_theme', next);
+  };
+})();
+
+// Login
+document.getElementById('pwdInput').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+
+async function login() {
+  const pwd = document.getElementById('pwdInput').value;
+  try {
+    const r = await fetch('/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pwd })
+    });
+    if (r.ok) {
+      adminPwd = pwd;
+      document.getElementById('loginSection').style.display = 'none';
+      document.getElementById('adminContent').style.display = 'block';
+      document.getElementById('adminDate').textContent = new Date().toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+      initAdmin();
+    } else {
+      document.getElementById('loginErr').style.display = 'block';
+    }
+  } catch(e) {
+    alert('Server error. Make sure the server is running.');
+  }
+}
+
+function logout() { adminPwd = ''; location.reload(); }
+
+function adminFetch(url) {
+  return fetch(url, { headers: { 'x-admin-password': adminPwd } }).then(r => r.json());
+}
+
+function adminPatch(url, data) {
+  return fetch(url, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', 'x-admin-password': adminPwd },
+    body: JSON.stringify(data)
+  }).then(r => r.json());
+}
+
+function adminDelete(url) {
+  return fetch(url, { method: 'DELETE', headers: { 'x-admin-password': adminPwd } }).then(r => r.json());
+}
+
+async function initAdmin() {
+  await loadSummary();
+  await loadAppts();
+  await loadDeptFilter();
+}
+
+async function loadSummary() {
+  const s = await adminFetch('/admin/summary');
+  const c = document.getElementById('summaryCards');
+  c.innerHTML = `
+    <div class="sc"><div class="sc-num">${s.total}</div><div class="sc-label">Total</div></div>
+    <div class="sc"><div class="sc-num" style="color:var(--ok)">${s.confirmed}</div><div class="sc-label">Confirmed</div></div>
+    <div class="sc"><div class="sc-num" style="color:var(--accent)">${s.cancelled}</div><div class="sc-label">Cancelled</div></div>
+    <div class="sc"><div class="sc-num" style="color:var(--primary)">${s.completed}</div><div class="sc-label">Completed</div></div>
+    <div class="sc"><div class="sc-num" style="color:#7b5cd6">${s.video}</div><div class="sc-label">Video</div></div>
+    <div class="sc"><div class="sc-num" style="color:var(--warning)">${s.today}</div><div class="sc-label">Today</div></div>
+  `;
+}
+
+async function loadDeptFilter() {
+  const r = await fetch('/api/departments');
+  const depts = await r.json();
+  const sel = document.getElementById('fDept');
+  depts.forEach(d => {
+    const opt = document.createElement('option');
+    opt.value = d.name;
+    opt.textContent = d.name;
+    sel.appendChild(opt);
+  });
+}
+
+async function loadAppts() {
+  const status = document.getElementById('fStatus').value;
+  const dept = document.getElementById('fDept').value;
+  const date = document.getElementById('fDate').value;
+  let url = '/admin/appointments?';
+  if (status) url += `status=${encodeURIComponent(status)}&`;
+  if (dept) url += `department=${encodeURIComponent(dept)}&`;
+  if (date) url += `date=${encodeURIComponent(date)}`;
+
+  const data = await adminFetch(url);
+  const container = document.getElementById('apptTable');
+
+  if (!data.length) {
+    container.innerHTML = '<div class="empty-state">No appointments found.</div>';
+    return;
+  }
+
+  container.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Booking ID</th>
+          <th>Patient</th>
+          <th>Doctor</th>
+          <th>Department</th>
+          <th>Date & Slot</th>
+          <th>Mode</th>
+          <th>Status</th>
+          <th>Video Link</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${data.map(a => `
+          <tr>
+            <td><strong>${a.id}</strong></td>
+            <td>${a.patient_name}<br><small style="color:var(--muted)">${a.patient_phone}</small></td>
+            <td>${a.doctor_name}</td>
+            <td>${a.department}</td>
+            <td>${a.date}<br>${a.slot}</td>
+            <td>${a.mode.includes('Video') ? '🎥 Video' : '🏥 In-person'}</td>
+            <td><span class="status-badge s-${a.status}">${a.status}</span></td>
+            <td>${a.jitsi_room ? `<a class="video-link" href="https://meet.jit.si/${a.jitsi_room}" target="_blank" rel="noopener">Join ↗</a>` : '—'}</td>
+            <td>
+              <div class="action-cell">
+                ${a.status !== 'completed' && a.status !== 'cancelled' ? `<button class="btn btn-sm btn-primary" onclick="updateStatus('${a.id}','completed')">Complete</button>` : ''}
+                ${a.status !== 'cancelled' ? `<button class="btn btn-sm btn-danger" onclick="updateStatus('${a.id}','cancelled')">Cancel</button>` : ''}
+              </div>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+    <p style="color:var(--muted);font-size:13px;margin-top:10px">${data.length} appointment(s) found.</p>
+  `;
+  loadSummary();
+}
+
+async function updateStatus(id, status) {
+  if (!confirm(`Mark appointment ${id} as "${status}"?`)) return;
+  await adminPatch(`/admin/appointments/${id}/status`, { status });
+  loadAppts();
+}
+
+function clearFilters() {
+  document.getElementById('fStatus').value = '';
+  document.getElementById('fDept').value = '';
+  document.getElementById('fDate').value = '';
+  loadAppts();
+}
+
+function showTab(tab, btn) {
+  document.querySelectorAll('[id^="tab-"]').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.atab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).style.display = '';
+  btn.classList.add('active');
+  if (tab === 'doctors') loadDoctorView();
+}
+
+async function loadDoctorView() {
+  const data = await adminFetch('/admin/appointments?status=confirmed');
+  const r = await fetch('/api/doctors');
+  const allDocs = await r.json();
+  const container = document.getElementById('doctorViewContent');
+
+  const byDoc = {};
+  allDocs.forEach(d => { byDoc[d.name] = { doc: d, appts: [] }; });
+  data.forEach(a => { if (byDoc[a.doctor_name]) byDoc[a.doctor_name].appts.push(a); });
+
+  container.innerHTML = Object.values(byDoc).map(({ doc, appts }) => `
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px;box-shadow:var(--shadow)">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">
+        <div style="width:46px;height:46px;border-radius:50%;background:${doc.color};display:grid;place-items:center;color:#fff;font-weight:700">${doc.name.replace('Dr. ','').split(' ').map(w=>w[0]).join('')}</div>
+        <div>
+          <strong>${doc.name}</strong>
+          <div style="color:var(--muted);font-size:13px">${doc.department}</div>
+        </div>
+        <span style="margin-left:auto;background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok);border-radius:20px;padding:4px 12px;font-size:13px;font-weight:600">${appts.length} confirmed</span>
+      </div>
+      ${appts.length ? `
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead><tr style="background:color-mix(in srgb,var(--primary) 10%,transparent)">
+            <th style="padding:8px;text-align:left">Date</th><th style="padding:8px;text-align:left">Slot</th>
+            <th style="padding:8px;text-align:left">Patient</th><th style="padding:8px;text-align:left">Mode</th>
+            <th style="padding:8px;text-align:left">Video</th>
+          </tr></thead>
+          <tbody>${appts.map(a => `<tr>
+            <td style="padding:8px">${a.date}</td>
+            <td style="padding:8px">${a.slot}</td>
+            <td style="padding:8px">${a.patient_name}</td>
+            <td style="padding:8px">${a.mode.includes('Video') ? '🎥 Video' : '🏥 Visit'}</td>
+            <td style="padding:8px">${a.jitsi_room ? `<a href="https://meet.jit.si/${a.jitsi_room}" target="_blank" style="color:var(--primary)">Join ↗</a>` : '—'}</td>
+          </tr>`).join('')}</tbody>
+        </table>
+      ` : '<p style="color:var(--muted);font-size:13px">No confirmed appointments.</p>'}
+    </div>
+  `).join('');
+}
+</script>
+</body>
+</html>
