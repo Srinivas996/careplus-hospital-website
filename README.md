@@ -22,7 +22,7 @@ npm start
 
 # 5. Open in browser
 # Main site:   http://localhost:3000
-# Admin panel: http://localhost:3000/admin  (password: careplus2024)
+# Admin panel: http://localhost:3000/admin  (password: set in your .env file)
 ```
 
 ---
@@ -135,7 +135,7 @@ careplus-hospital/
 | Variable | Description | Required |
 |---|---|---|
 | `GEMINI_API_KEY` | Google Gemini API key | No (chatbot falls back) |
-| `ADMIN_PASSWORD` | Admin panel password | Yes (default: careplus2024) |
+| `ADMIN_PASSWORD` | Admin panel password | Yes (default: set in your .env file) |
 | `PORT` | Server port | No (default: 3000) |
 
 Get a free Gemini API key at: https://aistudio.google.com/app/apikey
@@ -182,6 +182,6 @@ The frontend sends the user's message to `/api/chat` (backend). The backend:
 ---
 
 ## 📞 Demo Credentials
-- **Admin password**: `careplus2024` (change in `.env`)
+- **Admin password**: `set in your .env file` (change in `.env`)
 - **Emergency (fictional)**: 040-4000-0000
 - This is an **academic project** — not for real medical use
